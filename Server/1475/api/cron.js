@@ -27,6 +27,19 @@ module.exports=async(req,res)=>{
  const confirmed=['offline','online','operational','degraded'].includes(health);
  const state=confirmed?(health==='offline'?'offline':health==='degraded'?'degraded':'online'):null;
  const next={...(prev||{}),checkedAt:now,health};
+ const minute=Math.floor(now/60000),hour=Math.floor(minute/60);
+ const buckets=Array.isArray(prev?.buckets)?prev.buckets.filter(x=>x[0]>hour-720):[];
+ if(prev?.lastSampleMinute!==minute){
+   let bucket=buckets.find(x=>x[0]===hour);
+   if(!bucket){bucket=[hour,0,0,0];buckets.push(bucket);}
+   bucket[health==='offline'?2:['operational','online','degraded'].includes(health)?1:3]++;
+   next.lastSampleMinute=minute;
+ }
+ next.buckets=buckets;
+ if(current.monitorStartedAt!=null){
+   if(prev?.monitorStartedAt!=null&&prev.monitorStartedAt!==current.monitorStartedAt)next.lastMonitorReloadAt=now;
+   next.monitorStartedAt=current.monitorStartedAt;
+ }
  if(state){
  next.candidate=state;next.count=prev?.candidate===state?(prev.count||0)+1:1;
  if(!prev?.stable){next.stable=state;if(state==='offline')next.offlineSince=now;}
@@ -39,9 +52,8 @@ module.exports=async(req,res)=>{
  }
  }else{next.candidate=null;next.count=0;}
  await redis('SET',key+'state',JSON.stringify(next));
- await redis('LPUSH',key+'history',JSON.stringify({at:now,health,players:current.playersOnline,worlds:current.activeWorlds}));
- await redis('LTRIM',key+'history',0,1439);
+
  return res.status(200).json({success:true,health,stable:next.stable||null});
- }catch{return res.status(503).json({error:'monitor_failed'});}
+ }catch(e){console.warn('[monitor] failed', ['redis','webhook','status'].includes(e?.message)?e.message:'request_or_processing');return res.status(503).json({error:'monitor_failed'});}
  finally{if(acquired)try{await redis('EVAL',"if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end",1,key+'lock',lock)}catch{}}
 };
