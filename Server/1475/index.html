@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AshGTPS Host</title>
+<meta name="description" content="Host config AshGTPS untuk Android dan iOS.">
+<meta name="theme-color" content="#0d1b2a">
+<style>
+  :root {
+    --bg: #0d1b2a;
+    --panel: #14263a;
+    --line: #26405c;
+    --text: #e8f0f8;
+    --muted: #8fa5bb;
+    --grass: #7bd148;
+    --grass-ink: #10250a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 40px 20px 56px;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 {
+    font-size: clamp(2.4rem, 11vw, 3.4rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 0 0 12px;
+    font-weight: 800;
+  }
+  .lead { color: var(--muted); margin: 0 0 32px; max-width: 38ch; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--grass);
+    border-radius: 6px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 1.15rem; margin: 0 0 2px; }
+  .card p { margin: 0 0 14px; color: var(--muted); font-size: .92rem; }
+  .url {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .85rem;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .row { display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    font: inherit;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--grass); border-color: var(--grass); color: var(--grass-ink); }
+  .btn:focus-visible { outline: 3px solid #8fd3ff; outline-offset: 2px; }
+  .btn:active { transform: translateY(1px); }
+  .steps { margin: 28px 0 0; padding-left: 20px; color: var(--muted); font-size: .92rem; }
+  .steps li { margin-bottom: 6px; }
+  footer { margin-top: 32px; color: var(--muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AshGTPS</h1>
+  <p class="lead">Pilih config sesuai perangkatmu, lalu salin link-nya ke aplikasi host.</p>
+
+  <section class="card" aria-labelledby="android">
+    <h2 id="android">Android</h2>
+    <p>Format hosts biasa (IP lalu domain).</p>
+    <div class="url" id="u-android"></div>
+    <div class="row">
+      <button class="btn primary" data-copy="host.txt">Salin link</button>
+      <a class="btn" href="/host.txt">Buka</a>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="ios">
+    <h2 id="ios">iOS</h2>
+    <p>Format config dengan [General], [Rule], [Host].</p>
+    <div class="url" id="u-ios"></div>
+    <div class="row">
+      <button class="btn primary" data-copy="ios.txt">Salin link</button>
+      <a class="btn" href="/ios.txt">Buka</a>
+    </div>
+  </section>
+
+  <ol class="steps">
+    <li>Salin link sesuai perangkatmu.</li>
+    <li>Tempel sebagai remote config atau host di aplikasimu.</li>
+    <li>Sambungkan, lalu buka Growtopia.</li>
+  </ol>
+
+  <footer>Server AshGTPS</footer>
+</main>
+
+<script>
+  var base = location.origin;
+  document.getElementById('u-android').textContent = base + '/host.txt';
+  document.getElementById('u-ios').textContent = base + '/ios.txt';
+
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = base + '/' + btn.getAttribute('data-copy');
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = 'Tersalin';
+        setTimeout(function () { btn.textContent = old; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+      } else {
+        fallback(text, done);
+      }
+    });
+  });
+
+  function fallback(text, done) {
+    var t = document.createElement('textarea');
+    t.value = text;
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(t);
+  }
+</script>
+</body>
+</html>
