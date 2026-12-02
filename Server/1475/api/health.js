@@ -2,7 +2,7 @@ const config=require('../config.json');
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='GET')return res.status(405).json({error:'method'});
- const checks={};
+ const checks={}, mappings={};
  await Promise.all(['config.json','host.txt','ios.txt'].map(async f=>{
  try{
  const url=new URL('/'+f,config.server.domain);
@@ -16,12 +16,17 @@ module.exports=async(req,res)=>{
  const name=host.replace(/\./g,'\\.');
  const ip='(?:[0-9]{1,3}\\.){3}[0-9]{1,3}';
  const pattern=f==='host.txt'?'^\\s*'+ip+sep+name+'\\s*$':'^\\s*'+name+sep+ip+'\\s*$';
- if(!s.split(/\r?\n/).some(line=>new RegExp(pattern).test(line)))throw Error('host');
+ const matches=s.split(/\r?\n/).filter(line=>new RegExp(pattern).test(line));
+ if(matches.length!==1)throw Error('host');
+ const address=matches[0].match(/(?:[0-9]{1,3}\.){3}[0-9]{1,3}/)?.[0];
+ if(!address||address.split('.').some(n=>Number(n)>255))throw Error('host');
+ (mappings[f]??={})[host]=address;
  }
  }
  checks[f]='ok';
  }catch{checks[f]='error';}
  }));
+ if(checks['host.txt']==='ok'&&checks['ios.txt']==='ok'&&Object.keys(mappings['host.txt']).some(k=>mappings['host.txt'][k]!==mappings['ios.txt'][k])){checks['host.txt']='error';checks['ios.txt']='error';}
  const ok=Object.values(checks).every(x=>x==='ok');
  return res.status(ok?200:503).json({status:ok?'ok':'degraded',checks});
 };

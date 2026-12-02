@@ -10,7 +10,7 @@ module.exports = async (req,res) => {
   const timings={};async function timed(name,url){const start=Date.now();try{return await fetchJSON(url)}finally{timings[name]=Date.now()-start}}
   const [p,g] = await Promise.allSettled([timed('public',config.links.serverStatusApi),timed('lua',config.links.gameStatusApi)]);
   const d=p.status==='fulfilled'?p.value:null, m=g.status==='fulfilled'?g.value:null;
-  const validPublic=d?.id===config.server.id && [0,1].includes(d?.state?.server_status);
+  const validPublic=d?.id!=null && String(d.id)===String(config.server.id) && [0,1].includes(d?.state?.server_status);
   const validGame=m?.success===true && m.status==='online' && String(m.serverId)===String(config.server.id);
   const publicStatus=validPublic?(d.state.server_status===1?'online':'offline'):'unknown';
   const status=publicStatus==='unknown'?(validGame?'online':'unknown'):publicStatus==='offline'?(validGame?'unknown':'offline'):'online';
