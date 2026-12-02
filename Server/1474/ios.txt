@@ -1,0 +1,8 @@
+[General]
+
+[Rule]
+FINAL,DIRECT
+
+[Host]
+www.growtopia1.com = 5.39.13.18
+www.growtopia2.com = 5.39.13.18
