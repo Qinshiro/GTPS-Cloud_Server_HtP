@@ -6,7 +6,8 @@
     "discord": "https://discord.gg/u9cZzprwpA",
     "ogImage": "/og.png",
     "logo": "/assets/logo.webp",
-    "logoFallback": "/assets/logo.svg"
+    "logoFallback": "/assets/logo.svg",
+    "port": 18575
   },
   "website": {
     "defaultLanguage": "en",
@@ -46,7 +47,8 @@
   "links": {
     "officialTutorial": "https://dash.gtps.cloud/how-to-play/1475",
     "serverStatusApi": "https://api.gtps.cloud/api/server/public/1475",
-    "gtpsCloudDocs": "https://dash.gtps.cloud/docs/type0"
+    "gtpsCloudDocs": "https://dash.gtps.cloud/docs/type0",
+    "gameStatusApi": "https://api.gtps.cloud/g-api/18575/monitor/status"
   },
   "announcement": {
     "enabled": false,
