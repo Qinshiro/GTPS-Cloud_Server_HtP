@@ -1,10 +1,32 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "functions": {
+    "api/health.js": {
+      "includeFiles": "{config.json,host.txt,ios.txt}"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)\\.txt",
       "headers": [
-        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
-        { "key": "Cache-Control", "value": "no-cache" }
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/config.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
       ]
     }
   ]

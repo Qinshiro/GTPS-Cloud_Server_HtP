@@ -1,0 +1,1 @@
+const config=require('../config.json');module.exports=(req,res)=>res.status(200).json(config);

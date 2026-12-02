@@ -1,0 +1,1 @@
+module.exports=(req,res)=>res.status(200).json({server:'AshGTPS',serverId:1475,status:'unknown',playersOnline:null,latency:null});

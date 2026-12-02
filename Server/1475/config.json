@@ -1,0 +1,45 @@
+{
+  "server": {
+    "name": "AshGTPS",
+    "id": 1475,
+    "domain": "https://www.ashgtps.my.id",
+    "discord": "https://discord.gg/u9cZzprwpA",
+    "ogImage": "/og.png"
+  },
+  "website": {
+    "defaultLanguage": "en",
+    "autoDetectDevice": true
+  },
+  "hosts": {
+    "standard": "/host.txt",
+    "ios": "/ios.txt"
+  },
+  "growtopia": {
+    "alternativeVersion": "5.58",
+    "certificateRequiredFrom": "5.59"
+  },
+  "downloads": {
+    "android": {
+      "customApk": null,
+      "growtopiaApk": null,
+      "apkMirror": "https://www.apkmirror.com/apk/ubisoft-entertainment/growtopia/growtopia-5-58-release/",
+      "apkPure": "https://apkpure.net/growtopia-app/com.rtsoft.growtopia/download/5.58",
+      "powerTunnel": {
+        "version": "2.6.3",
+        "url": "https://github.com/krlvm/PowerTunnel-Android/releases/download/v2.6.3/PowerTunnel.apk"
+      },
+      "virtualHosts": {
+        "version": "2.1.0",
+        "url": "https://github.com/x-falcon/Virtual-Hosts/releases/download/2.1.0/app-Github-release.apk"
+      }
+    },
+    "ios": {
+      "growHosts": "https://testflight.apple.com/join/AUT1cfFF"
+    },
+    "certificate": "https://dash.gtps.cloud/gtps-root-ca.crt"
+  },
+  "links": {
+    "officialTutorial": "https://dash.gtps.cloud/how-to-play/1475",
+    "serverStatusApi": null
+  }
+}
