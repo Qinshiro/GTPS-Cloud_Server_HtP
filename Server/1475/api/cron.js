@@ -45,10 +45,11 @@ module.exports=async(req,res)=>{
  if(!prev?.stable){next.stable=state;if(state==='offline')next.offlineSince=now;}
  else if(next.count>=3&&state!==prev.stable){
  const downtime=state==='online'&&prev.offlineSince?Math.floor((now-prev.offlineSince)/1000):null;
- const payload={allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — '+state.toUpperCase(),color:state==='offline'?15548997:state==='degraded'?16705372:5763719,description:'Previous status: '+prev.stable+(downtime!==null?'\nObserved downtime: '+downtime+' seconds':''),timestamp:new Date(now).toISOString(),url:config.server.domain+'/status'}]};
+ const payload={allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — '+state.toUpperCase(),color:state==='offline'?15548997:state==='degraded'?16705372:5763719,description:'Previous status: '+prev.stable+(downtime!==null?'\nObserved downtime: '+downtime+' seconds':''),fields:[{name:'Players',value:String(current.playersOnline??'Unknown'),inline:true},{name:'Active worlds',value:String(current.activeWorlds??'Unknown'),inline:true}],footer:{text:'AshGTPS • Confirmed by 3 checks'},timestamp:new Date(now).toISOString(),url:config.server.domain+'/status'}]};
  const w=await fetch(process.env.DISCORD_STATUS_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(5000)});
  if(!w.ok)throw Error('webhook');
- next.stable=state;if(state==='offline')next.offlineSince=now;if(state==='online')delete next.offlineSince;
+ next.incidents=[{at:now,from:prev.stable,to:state,downtimeSeconds:downtime},...(prev.incidents||[])].slice(0,100);
+ next.stable=state;if(state==='offline'&&!prev.offlineSince)next.offlineSince=now;if(state==='online')delete next.offlineSince;
  }
  }else{next.candidate=null;next.count=0;}
  await redis('SET',key+'state',JSON.stringify(next));
