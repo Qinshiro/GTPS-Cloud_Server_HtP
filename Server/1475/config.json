@@ -51,7 +51,7 @@
     "gameStatusApi": "https://api.gtps.cloud/g-api/18575/monitor/status"
   },
   "announcement": {
-    "enabled": false,
+    "enabled": true,
     "type": "warning",
     "message": {
       "en": "Server is under maintenance.",
