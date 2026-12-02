@@ -4,13 +4,15 @@
     "id": 1475,
     "domain": "https://www.ashgtps.my.id",
     "discord": "https://discord.gg/u9cZzprwpA",
-    "ogImage": "/og.png"
+    "ogImage": "/og.png",
+    "logo": "/assets/logo.svg"
   },
   "website": {
     "defaultLanguage": "en",
     "autoDetectDevice": true,
     "showServerStatus": true,
-    "statusRefreshSeconds": 30
+    "statusRefreshSeconds": 30,
+    "lastUpdated": "2026-12-03"
   },
   "hosts": {
     "standard": "/host.txt",
@@ -43,5 +45,13 @@
   "links": {
     "officialTutorial": "https://dash.gtps.cloud/how-to-play/1475",
     "serverStatusApi": "https://api.gtps.cloud/api/server/public/1475"
+  },
+  "announcement": {
+    "enabled": false,
+    "type": "warning",
+    "message": {
+      "en": "Server is under maintenance.",
+      "id": "Server sedang dalam pemeliharaan."
+    }
   }
 }
