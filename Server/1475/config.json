@@ -5,7 +5,7 @@
     "domain": "https://www.ashgtps.my.id",
     "discord": "https://discord.gg/u9cZzprwpA",
     "ogImage": "/assets/og.png",
-    "logo": "/assets/logo.webp",
+    "logo": "/assets/logo.png",
     "logoFallback": "/assets/logo.svg",
     "port": 18575
   },
