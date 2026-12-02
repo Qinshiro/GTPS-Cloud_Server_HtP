@@ -5,7 +5,8 @@
     "domain": "https://www.ashgtps.my.id",
     "discord": "https://discord.gg/u9cZzprwpA",
     "ogImage": "/og.png",
-    "logo": "/assets/logo.svg"
+    "logo": "/assets/logo.webp",
+    "logoFallback": "/assets/logo.svg"
   },
   "website": {
     "defaultLanguage": "en",
@@ -44,7 +45,8 @@
   },
   "links": {
     "officialTutorial": "https://dash.gtps.cloud/how-to-play/1475",
-    "serverStatusApi": "https://api.gtps.cloud/api/server/public/1475"
+    "serverStatusApi": "https://api.gtps.cloud/api/server/public/1475",
+    "gtpsCloudDocs": "https://dash.gtps.cloud/docs/type0"
   },
   "announcement": {
     "enabled": false,
