@@ -59,7 +59,7 @@
     }
   },
   "maintenance": {
-    "enabled": false,
+    "enabled": true,
     "message": {
       "en": "Scheduled maintenance is in progress.",
       "id": "Pemeliharaan terjadwal sedang berlangsung."
