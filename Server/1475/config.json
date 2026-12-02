@@ -8,7 +8,9 @@
   },
   "website": {
     "defaultLanguage": "en",
-    "autoDetectDevice": true
+    "autoDetectDevice": true,
+    "showServerStatus": true,
+    "statusRefreshSeconds": 30
   },
   "hosts": {
     "standard": "/host.txt",
@@ -40,6 +42,6 @@
   },
   "links": {
     "officialTutorial": "https://dash.gtps.cloud/how-to-play/1475",
-    "serverStatusApi": null
+    "serverStatusApi": "https://api.gtps.cloud/api/server/public/1475"
   }
 }
