@@ -10,3 +10,5 @@ header{flex-wrap:wrap;gap:12px}nav{display:flex;gap:14px;flex-wrap:wrap}nav a{te
 #server-status[data-status=operational] strong,[data-health=operational],[data-health=online]{color:#91e35c}#server-status[data-status=degraded] strong,#server-status[data-status=inconsistent] strong,[data-health=degraded],[data-health=inconsistent],[data-health=unknown]{color:#e9c46a}[data-health=offline]{color:#ff8181}.monitor-summary h2{margin:0 0 12px}
 
 .uptime-bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin:16px 0}.uptime-bar{height:28px;border-radius:3px;background:#64748b}.uptime-bar.up{background:#91e35c}.uptime-bar.down{background:#ff8181}.uptime-bar.mixed{background:#e9c46a}
+
+.risk-notice li{margin-bottom:8px;overflow-wrap:anywhere}.risk-notice h3{margin:18px 0 10px;color:#f6ce76}.risk-notice li:last-child{margin-bottom:0}
