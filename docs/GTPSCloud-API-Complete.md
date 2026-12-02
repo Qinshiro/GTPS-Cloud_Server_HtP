@@ -1595,3 +1595,38 @@ ServerEvents = {
     EVENT_ANNIVERSARY = 8
 };
 ```
+---
+
+## Appendix I: G-API HTTP server and sandbox compatibility (2026-12-03)
+
+Source: archived user script Discord_External_API.lua (2026-11-20), not independently verified against the current provider documentation.
+
+- `onHTTPRequest(function(req) ... end)`: observed inbound HTTP callback. The existing script reads `req.method`, `req.path`, and `req.body`. Return a table containing `status` (HTTP code), `body` (string), and `headers` (table). Return nil for unowned routes. Header access on incoming requests is not verified.
+- External route format: `https://api.gtps.cloud/g-api/{port}/{endpoint}`. AshGTPS port: 18575; public API server ID: 1475.
+- `json.encode(value)` and `json.decode(value)` are used in the archived bridge; validate return types.
+- `getServerPlayers()`, `getServerID()`, `getServerName()` are used by the archived bridge. Do not equate getAllPlayers() with online players; filter using Player:isOnline() if necessary.
+- `onServerStopCallback` cannot guarantee notification during abrupt termination. External monitoring remains necessary.
+
+### Required error handling for new scripts
+
+```lua
+local function tryCall(fn, ...)
+    if type(fn) ~= "function" then
+        return false, "Invalid function"
+    end
+    if type(pcall) == "function" then
+        return pcall(fn, ...)
+    end
+    return true, fn(...)
+end
+```
+
+Use tryCall instead of direct pcall throughout new scripts. The fallback is NOT protected execution; runtime errors can propagate. Validate objects, methods, arguments and return types. Never report missing metrics as zero. Do not assume xpcall exists.
+
+### Documentation conflicts requiring runtime verification
+
+The Utilities section uses dot notation for timer and HTTP helpers, while the timer/http class sections use colon notation. HTTP class signatures also include headers and coroutine requirements absent from the short utility entries. Preserve both archived signatures until tested; do not silently choose one as authoritative.
+
+### Monitoring integration conventions
+
+Use read-only /monitor/health and /monitor/status routes, separate from /bot/. Do not expose cookies, session tokens, player IPs or administrative commands. Distinguish monitor uptime from process uptime. Keep webhook credentials outside the public repository. Current official documentation could not be accessed during review; the above additions are derived from archived code, not a current provider certification.
