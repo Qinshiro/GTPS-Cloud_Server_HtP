@@ -1,11 +1,6 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "functions": {
-    "api/health.js": {
-      "includeFiles": "{config.json,host.txt,ios.txt}"
-    }
-  },
   "headers": [
     {
       "source": "/(.*)\\.txt",
