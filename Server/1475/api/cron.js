@@ -28,6 +28,9 @@ module.exports=async(req,res)=>{
  const state=confirmed?(health==='offline'?'offline':health==='degraded'?'degraded':'online'):null;
  const next={...(prev||{}),checkedAt:now,health};
  next.outbox=Array.isArray(prev?.outbox)?prev.outbox.slice():[];
+ const maintenance=config.maintenance?.enabled===true;
+ if((prev?.maintenance??false)!==maintenance){next.outbox.push({id:crypto.randomUUID(),payload:{allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — Maintenance '+(maintenance?'started':'ended'),color:16705372,timestamp:new Date(now).toISOString()}]}});}
+ next.maintenance=maintenance;
  if(!prev?.startupQueued){next.startupQueued=true;next.outbox.push({id:crypto.randomUUID(),payload:{allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — Monitoring system started',description:'Background monitoring is active. Current health: '+health,color:5793266,timestamp:new Date(now).toISOString()}]}});}
  const minute=Math.floor(now/60000),hour=Math.floor(minute/60);
  const buckets=Array.isArray(prev?.buckets)?prev.buckets.filter(x=>x[0]>hour-720):[];
@@ -50,7 +53,7 @@ module.exports=async(req,res)=>{
    next.monitorStartedAt=current.monitorStartedAt;
  }
  if(state){
- next.candidate=state;next.count=prev?.candidate===state&&prev.lastSampleMinute===minute?prev.count:prev?.candidate===state&&now-prev.checkedAt<=180000?(prev.count||0)+1:1;
+ next.candidate=state;next.count=prev?.candidate===state&&prev.lastSampleMinute===minute?prev.count:prev?.candidate===state&&prev.lastSampleMinute===minute-1?(prev.count||0)+1:1;
  if(!prev?.stable){next.stable=state;if(state==='offline')next.offlineSince=now;}
  else if(next.count>=3&&state!==prev.stable){
  const downtime=state==='online'&&prev.offlineSince?Math.floor((now-prev.offlineSince)/1000):null;
@@ -64,6 +67,7 @@ module.exports=async(req,res)=>{
  next.outbox.push({id:crypto.randomUUID(),payload:{allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — Lua monitor reloaded',description:'Monitor start timestamp changed; this is not proof of a server restart.',color:5793266,timestamp:new Date(next.pendingReload.at).toISOString()}]}});
  delete next.pendingReload;
  }
+ if(next.outbox.length>100){const dropped=next.outbox.length-100;next.outbox.splice(1,dropped);next.droppedEvents=(next.droppedEvents||0)+dropped;console.warn('[monitor] outbox capacity reached');}
  // Persist events before delivery so failed Discord requests do not lose monitoring samples.
  await redis('SET',key+'state',JSON.stringify(next));
  if(next.outbox.length){
@@ -78,7 +82,7 @@ module.exports=async(req,res)=>{
  }
  }
 
- return res.status(200).json({success:true,health,stable:next.stable||null});
+ return res.status(200).json({success:true,health,stable:next.stable||null,pendingNotifications:next.outbox.length,droppedNotifications:next.droppedEvents||0});
  }catch(e){console.warn('[monitor] failed', ['redis','webhook','status'].includes(e?.message)?e.message:'request_or_processing');return res.status(503).json({error:'monitor_failed'});}
  finally{if(acquired)try{await redis('EVAL',"if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end",1,key+'lock',lock)}catch{}}
 };

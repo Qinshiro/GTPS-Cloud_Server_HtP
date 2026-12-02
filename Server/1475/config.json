@@ -57,5 +57,12 @@
       "en": "Server is under maintenance.",
       "id": "Server sedang dalam pemeliharaan."
     }
+  },
+  "maintenance": {
+    "enabled": false,
+    "message": {
+      "en": "Scheduled maintenance is in progress.",
+      "id": "Pemeliharaan terjadwal sedang berlangsung."
+    }
   }
 }
