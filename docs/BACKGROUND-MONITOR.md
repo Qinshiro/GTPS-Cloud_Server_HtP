@@ -1,0 +1,3 @@
+# Background monitor
+
+GET /api/cron with Authorization: Bearer CRON_SECRET. Configure external scheduler every minute (or 30 seconds if supported). No Vercel cron schedule is enabled until plan/cadence is confirmed. Production environment variables: CRON_SECRET, DISCORD_STATUS_WEBHOOK_URL, UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN. First confirmed observation establishes baseline silently. Three consecutive observations confirm transitions; unknown/inconsistent reset candidate. Redis retains 1440 samples. Webhook delivery is best effort; a successful webhook followed by failed Redis write may duplicate on retry. Downtime is observed, not exact. No live test performed.

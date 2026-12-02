@@ -1,0 +1,47 @@
+const crypto=require('node:crypto');
+const config=require('../config.json');
+const statusHandler=require('./status');
+async function redis(...args){
+ const r=await fetch(process.env.UPSTASH_REDIS_REST_URL,{method:'POST',headers:{Authorization:'Bearer '+process.env.UPSTASH_REDIS_REST_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(5000)});
+ const d=await r.json();if(!r.ok||d.error)throw Error('redis');return d.result;
+}
+const key='ashgtps:1475:monitor:';
+module.exports=async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ if(req.method!=='GET')return res.status(405).json({error:'method'});
+ const secret=process.env.CRON_SECRET;
+ if(!secret)return res.status(503).json({error:'configuration'});
+ const a=Buffer.from(req.headers.authorization||''),b=Buffer.from('Bearer '+secret);
+ if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(401).json({error:'unauthorized'});
+ if(!process.env.UPSTASH_REDIS_REST_URL||!process.env.UPSTASH_REDIS_REST_TOKEN||!process.env.DISCORD_STATUS_WEBHOOK_URL)return res.status(503).json({error:'configuration'});
+ const lock=crypto.randomUUID();let acquired=false;
+ try{
+ acquired=(await redis('SET',key+'lock',lock,'NX','EX',60))==='OK';
+ if(!acquired)return res.status(200).json({skipped:true});
+ let current;
+ const mock={setHeader(){},status(){return this},json(d){current=d}};
+ await statusHandler({method:'GET'},mock);
+ const now=Date.now(),raw=await redis('GET',key+'state'),prev=raw?JSON.parse(raw):null;
+ const health=current.health;
+ if(!['operational','online','offline','degraded','unknown','inconsistent'].includes(health))throw Error('status');
+ const confirmed=['offline','online','operational','degraded'].includes(health);
+ const state=confirmed?(health==='offline'?'offline':health==='degraded'?'degraded':'online'):null;
+ const next={...(prev||{}),checkedAt:now,health};
+ if(state){
+ next.candidate=state;next.count=prev?.candidate===state?(prev.count||0)+1:1;
+ if(!prev?.stable){next.stable=state;if(state==='offline')next.offlineSince=now;}
+ else if(next.count>=3&&state!==prev.stable){
+ const downtime=state==='online'&&prev.offlineSince?Math.floor((now-prev.offlineSince)/1000):null;
+ const payload={allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — '+state.toUpperCase(),color:state==='offline'?15548997:state==='degraded'?16705372:5763719,description:'Previous status: '+prev.stable+(downtime!==null?'\nObserved downtime: '+downtime+' seconds':''),timestamp:new Date(now).toISOString(),url:config.server.domain+'/status'}]};
+ const w=await fetch(process.env.DISCORD_STATUS_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(5000)});
+ if(!w.ok)throw Error('webhook');
+ next.stable=state;if(state==='offline')next.offlineSince=now;if(state==='online')delete next.offlineSince;
+ }
+ }else{next.candidate=null;next.count=0;}
+ await redis('SET',key+'state',JSON.stringify(next));
+ await redis('LPUSH',key+'history',JSON.stringify({at:now,health,players:current.playersOnline,worlds:current.activeWorlds}));
+ await redis('LTRIM',key+'history',0,1439);
+ return res.status(200).json({success:true,health,stable:next.stable||null});
+ }catch{return res.status(503).json({error:'monitor_failed'});}
+ finally{if(acquired)try{await redis('EVAL',"if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end",1,key+'lock',lock)}catch{}}
+};
