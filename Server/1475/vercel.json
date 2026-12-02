@@ -24,5 +24,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/og.png",
+      "destination": "/assets/og.png",
+      "permanent": true
+    }
   ]
 }
