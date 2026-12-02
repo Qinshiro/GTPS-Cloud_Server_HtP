@@ -35,9 +35,16 @@ module.exports=async(req,res)=>{
    bucket[health==='offline'?2:['operational','online','degraded'].includes(health)?1:3]++;
    next.lastSampleMinute=minute;
  }
+ if(Number.isFinite(current.playersOnline)){
+ let b=buckets.find(x=>x[0]===hour);if(b)b[4]=Math.max(b[4]??0,current.playersOnline);
+ }
  next.buckets=buckets;
+ next.responseTimeMs=current.responseTimeMs;
  if(current.monitorStartedAt!=null){
-   if(prev?.monitorStartedAt!=null&&prev.monitorStartedAt!==current.monitorStartedAt)next.lastMonitorReloadAt=now;
+   if(prev?.monitorStartedAt!=null&&prev.monitorStartedAt!==current.monitorStartedAt){
+ next.lastMonitorReloadAt=now;
+ next.pendingReload={at:now,startedAt:current.monitorStartedAt};
+ }
    next.monitorStartedAt=current.monitorStartedAt;
  }
  if(state){
@@ -52,6 +59,12 @@ module.exports=async(req,res)=>{
  next.stable=state;if(state==='offline'&&!prev.offlineSince)next.offlineSince=now;if(state==='online')delete next.offlineSince;
  }
  }else{next.candidate=null;next.count=0;}
+ if(next.pendingReload){
+ try{
+ const w=await fetch(process.env.DISCORD_STATUS_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — Lua monitor reloaded',description:'Monitor start timestamp changed. This does not prove a server restart.',color:5793266,timestamp:new Date(next.pendingReload.at).toISOString(),url:config.server.domain+'/status'}]}),signal:AbortSignal.timeout(5000)});
+ if(w.ok)delete next.pendingReload;
+ }catch{}
+ }
  await redis('SET',key+'state',JSON.stringify(next));
 
  return res.status(200).json({success:true,health,stable:next.stable||null});

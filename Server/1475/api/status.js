@@ -7,7 +7,8 @@ async function fetchJSON(url) {
 }
 module.exports = async (req,res) => {
   if(req.method !== 'GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'method_not_allowed'});}
-  const [p,g] = await Promise.allSettled([fetchJSON(config.links.serverStatusApi),fetchJSON(config.links.gameStatusApi)]);
+  const timings={};async function timed(name,url){const start=Date.now();try{return await fetchJSON(url)}finally{timings[name]=Date.now()-start}}
+  const [p,g] = await Promise.allSettled([timed('public',config.links.serverStatusApi),timed('lua',config.links.gameStatusApi)]);
   const d=p.status==='fulfilled'?p.value:null, m=g.status==='fulfilled'?g.value:null;
   const validPublic=d?.id===config.server.id && [0,1].includes(d?.state?.server_status);
   const validGame=m?.success===true && m.status==='online' && String(m.serverId)===String(config.server.id);
@@ -26,6 +27,6 @@ module.exports = async (req,res) => {
     monitorStartedAt:validGame?num(m.monitorStartedAt):null,
     observedPeak:validGame?num(m.players?.observedPeak):null,
     monitorVersion:validGame&&typeof m.monitorVersion==='string'?m.monitorVersion:null,
-    checkedAt:Math.floor(Date.now()/1000)
+    responseTimeMs:timings,checkedAt:Math.floor(Date.now()/1000)
   });
 };
