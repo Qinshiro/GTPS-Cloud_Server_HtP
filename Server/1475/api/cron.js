@@ -27,6 +27,8 @@ module.exports=async(req,res)=>{
  const confirmed=['offline','online','operational','degraded'].includes(health);
  const state=confirmed?(health==='offline'?'offline':health==='degraded'?'degraded':'online'):null;
  const next={...(prev||{}),checkedAt:now,health};
+ next.outbox=Array.isArray(prev?.outbox)?prev.outbox.slice():[];
+ if(!prev?.startupQueued){next.startupQueued=true;next.outbox.push({id:crypto.randomUUID(),payload:{allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — Monitoring system started',description:'Background monitoring is active. Current health: '+health,color:5793266,timestamp:new Date(now).toISOString()}]}});}
  const minute=Math.floor(now/60000),hour=Math.floor(minute/60);
  const buckets=Array.isArray(prev?.buckets)?prev.buckets.filter(x=>x[0]>hour-720):[];
  if(prev?.lastSampleMinute!==minute){
@@ -48,24 +50,33 @@ module.exports=async(req,res)=>{
    next.monitorStartedAt=current.monitorStartedAt;
  }
  if(state){
- next.candidate=state;next.count=prev?.candidate===state?(prev.count||0)+1:1;
+ next.candidate=state;next.count=prev?.candidate===state&&prev.lastSampleMinute===minute?prev.count:prev?.candidate===state&&now-prev.checkedAt<=180000?(prev.count||0)+1:1;
  if(!prev?.stable){next.stable=state;if(state==='offline')next.offlineSince=now;}
  else if(next.count>=3&&state!==prev.stable){
  const downtime=state==='online'&&prev.offlineSince?Math.floor((now-prev.offlineSince)/1000):null;
  const payload={allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — '+state.toUpperCase(),color:state==='offline'?15548997:state==='degraded'?16705372:5763719,description:'Previous status: '+prev.stable+(downtime!==null?'\nObserved downtime: '+downtime+' seconds':''),fields:[{name:'Players',value:String(current.playersOnline??'Unknown'),inline:true},{name:'Active worlds',value:String(current.activeWorlds??'Unknown'),inline:true}],footer:{text:'AshGTPS • Confirmed by 3 checks'},timestamp:new Date(now).toISOString(),url:config.server.domain+'/status'}]};
- const w=await fetch(process.env.DISCORD_STATUS_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(5000)});
- if(!w.ok)throw Error('webhook');
+ next.outbox.push({id:crypto.randomUUID(),payload});
  next.incidents=[{at:now,from:prev.stable,to:state,downtimeSeconds:downtime},...(prev.incidents||[])].slice(0,100);
  next.stable=state;if(state==='offline'&&!prev.offlineSince)next.offlineSince=now;if(state==='online')delete next.offlineSince;
  }
  }else{next.candidate=null;next.count=0;}
  if(next.pendingReload){
- try{
- const w=await fetch(process.env.DISCORD_STATUS_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — Lua monitor reloaded',description:'Monitor start timestamp changed. This does not prove a server restart.',color:5793266,timestamp:new Date(next.pendingReload.at).toISOString(),url:config.server.domain+'/status'}]}),signal:AbortSignal.timeout(5000)});
- if(w.ok)delete next.pendingReload;
- }catch{}
+ next.outbox.push({id:crypto.randomUUID(),payload:{allowed_mentions:{parse:[]},embeds:[{title:'AshGTPS — Lua monitor reloaded',description:'Monitor start timestamp changed; this is not proof of a server restart.',color:5793266,timestamp:new Date(next.pendingReload.at).toISOString()}]}});
+ delete next.pendingReload;
  }
+ // Persist events before delivery so failed Discord requests do not lose monitoring samples.
  await redis('SET',key+'state',JSON.stringify(next));
+ if(next.outbox.length){
+ const event=next.outbox[0];
+ if(!event.retryAt||event.retryAt<=now){
+ try{
+ const w=await fetch(process.env.DISCORD_STATUS_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event.payload),signal:AbortSignal.timeout(5000)});
+ if(w.ok)next.outbox.shift();
+ else{event.attempts=(event.attempts||0)+1;event.retryAt=now+Math.max(60000,Math.min(3600000,Number(w.headers.get('retry-after')||0)*1000||60000*2**Math.min(event.attempts,6)));}
+ }catch{event.attempts=(event.attempts||0)+1;event.retryAt=now+Math.min(3600000,60000*2**Math.min(event.attempts,6));}
+ await redis('SET',key+'state',JSON.stringify(next));
+ }
+ }
 
  return res.status(200).json({success:true,health,stable:next.stable||null});
  }catch(e){console.warn('[monitor] failed', ['redis','webhook','status'].includes(e?.message)?e.message:'request_or_processing');return res.status(503).json({error:'monitor_failed'});}
